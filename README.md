@@ -4,6 +4,10 @@ Turns a CORENET X Model Checker `.bcfzip` into a filterable issue list, a CSV, a
 Excel workbook and a printable PDF report — entirely in the browser. Nothing is uploaded: the archive is read in
 your tab and discarded when you close it.
 
+**Use it:** https://chunyen93.github.io/bcf-triage/
+
+![BCF Triage with the sample archive loaded: issue counts by agency, a storey × entity heat map, and the issue list](docs/screenshot.png)
+
 Not affiliated with or endorsed by BCA or CORENET X.
 
 ## Run it
