@@ -1,0 +1,576 @@
+{
+ "source": "test_models/mc_fixture.bcfzip",
+ "total": 11,
+ "topics": 7,
+ "snapshots": 8,
+ "received": null,
+ "models": [
+  "ARC_BlockA.ifc",
+  "ARC_Site.ifc"
+ ],
+ "version": "2.1",
+ "storeys": [
+  [
+   "Level 03",
+   "above",
+   "3"
+  ],
+  [
+   "Level 02",
+   "above",
+   "2"
+  ],
+  [
+   "Level 01",
+   "above",
+   "1"
+  ],
+  [
+   "L1",
+   "above",
+   "1"
+  ],
+  [
+   "-1",
+   "below",
+   "B1"
+  ],
+  [
+   "(no storey)",
+   "none",
+   ""
+  ]
+ ],
+ "unplacedStoreys": [],
+ "agencies": [
+  [
+   "BCA",
+   6
+  ],
+  [
+   "SCDF",
+   3
+  ],
+  [
+   "URA",
+   2
+  ]
+ ],
+ "entities": [
+  {
+   "ch": "01",
+   "name": "IfcWall",
+   "short": "Wall",
+   "count": 3,
+   "panels": [
+    {
+     "sub": "SOLIDWALL",
+     "count": 3,
+     "issues": [
+      {
+       "id": "i1",
+       "rule": "QC003B",
+       "agencies": [
+        "BCA"
+       ],
+       "key": "Door leaf clear width is #m; the required minimum is #m#",
+       "elements": 1,
+       "types": 1,
+       "storeys": 1,
+       "rank": 0,
+       "message": "Door leaf clear width is [v:0.812m]; the required minimum is [lim:0.850m].",
+       "measured": {
+        "lo": 0.812,
+        "hi": 0.812,
+        "unit": "m",
+        "required": "0.850m",
+        "kind": "min"
+       },
+       "topics": [
+        [
+         "000101",
+         "(several)",
+         2
+        ]
+       ],
+       "globalIds": [
+        "0QWALL0001$$$$$$$$$$$$"
+       ]
+      },
+      {
+       "id": "i2",
+       "rule": "QC003B",
+       "agencies": [
+        "BCA"
+       ],
+       "key": "Wall acoustic rating is not provided#",
+       "elements": 1,
+       "types": 1,
+       "storeys": 1,
+       "rank": 0,
+       "message": "Wall acoustic rating is not provided.",
+       "measured": null,
+       "topics": [
+        [
+         "000810",
+         "Level 02",
+         0
+        ]
+       ],
+       "globalIds": [
+        "0QWALL0008$$$$$$$$$$$$"
+       ]
+      },
+      {
+       "id": "i3",
+       "rule": "QC003B",
+       "agencies": [
+        "BCA"
+       ],
+       "key": "Wall fire rating is not provided#",
+       "elements": 1,
+       "types": 1,
+       "storeys": 1,
+       "rank": 0,
+       "message": "Wall fire rating is not provided.",
+       "measured": null,
+       "topics": [
+        [
+         "000709",
+         "-1",
+         0
+        ]
+       ],
+       "globalIds": [
+        "0QWALL0007$$$$$$$$$$$$"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ch": "02",
+   "name": "IfcDoor",
+   "short": "Door",
+   "count": 2,
+   "panels": [
+    {
+     "sub": "DOOR",
+     "count": 2,
+     "issues": [
+      {
+       "id": "i4",
+       "rule": "QC003B",
+       "agencies": [
+        "BCA"
+       ],
+       "key": "Door leaf clear width is #m; the required minimum is #m#",
+       "elements": 2,
+       "types": 2,
+       "storeys": 2,
+       "rank": 1,
+       "message": "Door leaf clear width is [v:0.812m]; the required minimum is [lim:0.850m].",
+       "measured": {
+        "lo": 0.812,
+        "hi": 0.812,
+        "unit": "m",
+        "required": "0.850m",
+        "kind": "min"
+       },
+       "topics": [
+        [
+         "000101",
+         "(several)",
+         2
+        ]
+       ],
+       "globalIds": [
+        "0QDOOR0002$$$$$$$$$$$$",
+        "0QDOOR0001$$$$$$$$$$$$"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ch": "03",
+   "name": "IfcSpace",
+   "short": "Space",
+   "count": 2,
+   "panels": [
+    {
+     "sub": "SPACE",
+     "count": 2,
+     "issues": [
+      {
+       "id": "i5",
+       "rule": "QC005A",
+       "agencies": [
+        "SCDF"
+       ],
+       "key": "Room area #m# is below the minimum #m# for this usage#",
+       "elements": 2,
+       "types": 0,
+       "storeys": 2,
+       "rank": 0,
+       "message": "Room area [v:1.982m2] is below the minimum [lim:3.000m2] for this usage.",
+       "measured": {
+        "lo": 1.982,
+        "hi": 1.982,
+        "unit": "m2",
+        "required": "3.000m2",
+        "kind": "min"
+       },
+       "topics": [
+        [
+         "000202",
+         "(several)",
+         1
+        ]
+       ],
+       "globalIds": [
+        "0QSPCE0002$$$$$$$$$$$$",
+        "0QSPCE0001$$$$$$$$$$$$"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ch": "04",
+   "name": "IfcBuildingElementProxy",
+   "short": "Proxy",
+   "count": 1,
+   "panels": [
+    {
+     "sub": "Generic Models:Planter Box",
+     "count": 1,
+     "issues": [
+      {
+       "id": "i6",
+       "rule": "QC006C",
+       "agencies": [
+        "BCA"
+       ],
+       "key": "ObjectType \"Generic Model\" is not a recognised IFC-SG classification#",
+       "elements": 1,
+       "types": 1,
+       "storeys": 1,
+       "rank": 2,
+       "message": "ObjectType [code:Generic Model] is not a recognised IFC-SG classification.",
+       "measured": null,
+       "topics": [
+        [
+         "000406",
+         "Level 03",
+         1
+        ]
+       ],
+       "globalIds": [
+        "0QPROX0001$$$$$$$$$$$$"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ch": "05",
+   "name": "IfcGeographicElement",
+   "short": "Geo",
+   "count": 1,
+   "panels": [
+    {
+     "sub": "SITEBOUNDARY",
+     "count": 1,
+     "issues": [
+      {
+       "id": "i7",
+       "rule": "QC004D",
+       "agencies": [
+        "SCDF"
+       ],
+       "key": "Remaining uncovered floor area is # m² across # spaces#",
+       "elements": 1,
+       "types": 1,
+       "storeys": 0,
+       "rank": 0,
+       "message": "Remaining uncovered floor area is 12.75 m² across 3 spaces.",
+       "measured": null,
+       "topics": [
+        [
+         "000507",
+         "(no storey)",
+         1
+        ]
+       ],
+       "globalIds": [
+        "0QGEOG0001$$$$$$$$$$$$"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ch": "06",
+   "name": "IfcSlab",
+   "short": "Slab",
+   "count": 1,
+   "panels": [
+    {
+     "sub": "FLOOR",
+     "count": 1,
+     "issues": [
+      {
+       "id": "i8",
+       "rule": "QC001A",
+       "agencies": [
+        "URA"
+       ],
+       "key": "Storey name 'L#' does not follow the convention# expected 'Storey #'#",
+       "elements": 1,
+       "types": 1,
+       "storeys": 1,
+       "rank": 3,
+       "message": "Storey name [code:L1] does not follow the convention, expected [code:Storey 1].",
+       "measured": null,
+       "topics": [
+        [
+         "000305",
+         "L1",
+         1
+        ]
+       ],
+       "globalIds": [
+        "0QSLAB0001$$$$$$$$$$$$"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ch": "07",
+   "name": "IfcWindow",
+   "short": "Window",
+   "count": 1,
+   "panels": [
+    {
+     "sub": "WINDOW",
+     "count": 1,
+     "issues": [
+      {
+       "id": "i9",
+       "rule": "QC001A",
+       "agencies": [
+        "URA"
+       ],
+       "key": "Storey name 'L#' does not follow the convention# expected 'Storey #'#",
+       "elements": 1,
+       "types": 1,
+       "storeys": 1,
+       "rank": 0,
+       "message": "Storey name [code:L1] does not follow the convention, expected [code:Storey 1].",
+       "measured": null,
+       "topics": [
+        [
+         "000305",
+         "L1",
+         1
+        ]
+       ],
+       "globalIds": [
+        "0QWIND0001$$$$$$$$$$$$"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "heat": {
+  "rows": [
+   "Level 03",
+   "Level 02",
+   "Level 01",
+   "L1",
+   "-1",
+   "(no storey)"
+  ],
+  "cols": [
+   "IfcWall",
+   "IfcDoor",
+   "IfcSpace",
+   "IfcBuildingElementProxy",
+   "IfcGeographicElement",
+   "IfcSlab",
+   "IfcWindow"
+  ],
+  "cells": [
+   [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+   ]
+  ],
+  "types": [
+   [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+   ]
+  ],
+  "rowTotals": [
+   1,
+   3,
+   3,
+   2,
+   1,
+   1
+  ],
+  "colTotals": [
+   3,
+   2,
+   2,
+   1,
+   1,
+   1,
+   1
+  ],
+  "total": 11
+ },
+ "fixFirst": [
+  {
+   "rank": 1,
+   "id": "i4",
+   "entity": "IfcDoor",
+   "sub": "DOOR",
+   "rule": "QC003B",
+   "elements": 2,
+   "types": 2,
+   "storeys": 2
+  },
+  {
+   "rank": 2,
+   "id": "i6",
+   "entity": "IfcBuildingElementProxy",
+   "sub": "Generic Models:Planter Box",
+   "rule": "QC006C",
+   "elements": 1,
+   "types": 1,
+   "storeys": 1
+  },
+  {
+   "rank": 3,
+   "id": "i8",
+   "entity": "IfcSlab",
+   "sub": "FLOOR",
+   "rule": "QC001A",
+   "elements": 1,
+   "types": 1,
+   "storeys": 1
+  }
+ ]
+}

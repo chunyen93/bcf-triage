@@ -1,0 +1,1014 @@
+/*
+  Fold-y's look as plain classes (prefix fy-). Load tokens.css first: every colour, font, radius
+  and shadow here is one of its tokens. The values are Fold-y's own, copied from its components.
+
+  State comes from the attributes a control has anyway — aria-pressed, aria-checked,
+  aria-selected, aria-disabled, :disabled — so there are no state classes to keep in step.
+  Nothing here needs foldy.js; the script only adds behaviour (theme, toast, steppers, keys).
+
+  Lines: the edge of a control that nothing else shows to be one (a text field, a stepper) is
+  --control-line. Decorative lines (cards, panels, dividers, table rows) are --border.
+*/
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+a {
+  color: var(--accent-ink);
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+/* On paper the ring is --ring: the dark theme's lighter indigo hardly shows on white. */
+[data-paper] :focus-visible {
+  outline-color: var(--ring);
+}
+
+/*
+  A touch screen: text fields at 16 px at least. Below that, Safari on an iPhone zooms the whole
+  page in when a field takes the focus — and leaves it zoomed.
+*/
+@media (pointer: coarse) {
+  :root :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+
+/* The hint in an empty field is text to read too (the browser's own grey is too pale). */
+::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+
+button,
+a,
+input {
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    opacity 0.16s ease,
+    transform 0.12s ease;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Set data-theming="on" on the root for ~0.5s while the theme switches (foldy.js does). */
+[data-theming='on'] * {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease !important;
+}
+
+/* Motion off: data-motion="off" on the root and the system setting both stop everything. */
+[data-motion='off'] *,
+[data-motion='off'] *::before,
+[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Buttons (Button) ---------- */
+
+/* class="fy-btn": everything that looks like a button (Button's "secondary"). */
+.fy-btn {
+  border-radius: var(--r-2);
+  font-size: 14.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  padding: 11px 15px;
+  font-weight: 500;
+}
+
+.fy-btn:hover {
+  background: var(--step-bg);
+}
+
+/* class="fy-btn fy-btn--primary": the one main action. */
+.fy-btn--primary {
+  background: var(--btn);
+  color: var(--on-accent);
+  border-color: var(--btn);
+  padding: 11px 18px;
+  font-weight: 600;
+}
+
+.fy-btn--primary:hover {
+  background: var(--btn);
+  box-shadow: 0 0 0 3px var(--sel-bg);
+}
+
+/* class="fy-btn fy-btn--link": a quiet text action ("Close"). */
+.fy-btn--link {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: var(--accent-ink);
+  white-space: normal;
+}
+
+.fy-btn--link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+/* class="fy-btn fy-btn--primary fy-btn--large": the big full-width button. */
+.fy-btn--large {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--r-3);
+  font-size: 16px;
+}
+
+.fy-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* A finger needs a taller target than a mouse pointer. */
+@media (pointer: coarse) {
+  .fy-btn {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Chip (Chip) and Pill (Pill) ---------- */
+
+/* A small rectangular choice: quick picks, size presets. */
+.fy-chip {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  padding: 7px 11px;
+  cursor: pointer;
+}
+
+.fy-chip:hover {
+  border-color: var(--accent);
+}
+
+.fy-chip[aria-pressed='true'] {
+  color: var(--accent-ink);
+  background: var(--sel-bg);
+  border-color: var(--accent);
+}
+
+/* An on/off extra. Turns green with a ✓ when on. */
+.fy-pill {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 9px 15px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.fy-pill[aria-pressed='true'] {
+  color: var(--ok-ink);
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+}
+
+.fy-pill[aria-pressed='true']::before {
+  content: '✓ ' / '';
+}
+
+@media (pointer: coarse) {
+  .fy-chip,
+  .fy-pill {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Segment (Segment) ---------- */
+
+/* Two to four exclusive choices in one joined control: role="radiogroup" (or "tablist"). */
+.fy-segment {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  overflow: hidden;
+  background: var(--card);
+}
+
+.fy-segment__option {
+  flex: 1;
+  border: 0;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 6px;
+  cursor: pointer;
+}
+
+.fy-segment__option + .fy-segment__option {
+  border-left: 1px solid var(--border);
+}
+
+/* Chosen: with an accent edge, as a chosen chip has — the tint alone is under 3 to 1. */
+.fy-segment__option[aria-checked='true'],
+.fy-segment__option[aria-selected='true'] {
+  background: var(--sel-bg);
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* The group clips its children, so draw the focus ring inside the option. */
+.fy-segment__option:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Hug the labels instead of filling the width. */
+.fy-segment--compact {
+  display: inline-flex;
+}
+
+.fy-segment--compact .fy-segment__option {
+  flex: none;
+  padding: 8px 13px;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .fy-segment__option {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Radio rows (RadioRows) ---------- */
+
+/* A pick-one list for choices that need a sub-line: role="radiogroup" of role="radio" rows. */
+.fy-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fy-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--r-1) var(--r-1) 0;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.fy-row[aria-checked='true'] {
+  background: var(--sel-bg);
+  border-left-color: var(--accent);
+}
+
+.fy-row:hover {
+  background: var(--step-bg);
+}
+
+.fy-row__label {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.fy-row[aria-checked='true'] .fy-row__label {
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+
+.fy-row__sub {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+@media (pointer: coarse) {
+  .fy-row {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Stepper (Stepper) ---------- */
+
+/* A number with − and + buttons: role="group" with an aria-label. */
+.fy-stepper {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border: 1px solid var(--control-line);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.fy-stepper__btn {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: var(--card);
+  font-size: 17px;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.fy-stepper__btn:hover {
+  background: var(--step-bg);
+}
+
+/* aria-disabled rather than disabled, so keyboard focus is not lost at the limit. */
+.fy-stepper__btn[aria-disabled='true'] {
+  opacity: 0.35;
+}
+
+.fy-stepper__btn:focus-visible {
+  outline-offset: -2px;
+}
+
+.fy-stepper__value {
+  min-width: 52px;
+  padding: 0 6px;
+  height: 38px;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 38px;
+  text-align: center;
+  color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .fy-stepper__btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .fy-stepper__value {
+    height: 44px;
+    line-height: 44px;
+  }
+}
+
+/* ---------- Text fields ---------- */
+
+/* <input>, <select> and <textarea>. The accent edge and its halo are the focus ring. */
+.fy-field {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--control-line);
+  border-radius: var(--r-2);
+  padding: 10px 11px;
+  min-width: 0;
+}
+
+.fy-field:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--sel-bg);
+}
+
+.fy-field:disabled {
+  opacity: 0.45;
+}
+
+textarea.fy-field {
+  min-height: 88px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+/* A field's name above it: wrap both in <label class="fy-label">. */
+.fy-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .fy-field {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Toast (Toast) ---------- */
+
+/* One short message at the bottom of the screen. foldy.js shows them: Foldy.toast(…). */
+.fy-toast {
+  animation: bnd-toast 0.3s var(--ease) backwards;
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--ink);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-pop);
+  padding: 12px 18px;
+  font-size: 15px;
+  color: var(--card);
+  white-space: nowrap;
+}
+
+/* While a dialog is open its own buttons are at its foot: the toast goes to the top instead. */
+body:has([aria-modal='true'], dialog:modal) .fy-toast {
+  top: 26px;
+  bottom: auto;
+}
+
+.fy-toast__action {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--card);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* The accent ring would be hard to see on the dark toast. */
+.fy-toast__action:focus-visible {
+  outline-color: var(--card);
+}
+
+/* A phone: a long message wraps rather than running off the screen. */
+@media (max-width: 640px) {
+  .fy-toast {
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    white-space: normal;
+  }
+}
+
+@media (pointer: coarse) {
+  .fy-toast__action {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Dialog (Dialog), on a native <dialog> opened with showModal() ---------- */
+
+.fy-dialog {
+  width: min(540px, calc(100% - 32px));
+  max-width: none;
+  margin: 11vh auto auto;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--r-4);
+  box-shadow: var(--shadow-pop);
+  padding: 28px;
+}
+
+.fy-dialog[open] {
+  animation: bnd-pop 0.34s var(--ease) backwards;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fy-dialog::backdrop {
+  animation: bnd-fade 0.22s ease backwards;
+  background: var(--scrim);
+}
+
+/* The card itself only takes focus when it has nothing focusable inside. */
+.fy-dialog:focus {
+  outline: none;
+}
+
+.fy-dialog__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 28px;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.fy-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* A phone, or a short window: the card spans the screen less a small margin and scrolls. */
+@media (max-width: 640px), (max-height: 500px) {
+  .fy-dialog {
+    width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+    margin: auto;
+    overflow-y: auto;
+    padding: 22px 18px 20px;
+  }
+}
+
+/* ---------- Icons (Icon), drawn with CSS: always beside words or an aria-label ---------- */
+
+.fy-icon {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+
+.fy-icon--lock::before,
+.fy-icon--lock::after,
+.fy-icon--magnifier::after,
+.fy-icon--phone::after,
+.fy-icon--laptop::before,
+.fy-icon--laptop::after {
+  content: '';
+  position: absolute;
+}
+
+/* Lock — "Files stay on this device". Uses the text colour around it. */
+.fy-icon--lock {
+  width: 10px;
+  height: 12px;
+}
+
+.fy-icon--lock::before {
+  left: 2px;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid currentColor;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+
+.fy-icon--lock::after {
+  left: 0;
+  bottom: 0;
+  width: 10px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 1.5px;
+}
+
+/* Magnifier — search. The margin leaves room for the handle. */
+.fy-icon--magnifier {
+  color: var(--muted);
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  margin: -2px 2px 0 0;
+}
+
+.fy-icon--magnifier::after {
+  right: -5px;
+  bottom: -4px;
+  width: 6px;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+/* Sun and moon — the theme switch. */
+.fy-icon--sun {
+  color: var(--ink);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  outline: 2px dotted currentColor;
+  outline-offset: 3px;
+}
+
+.fy-icon--moon {
+  color: var(--ink);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  box-shadow: inset -5px -3px 0 0 currentColor;
+  transform: rotate(-20deg);
+}
+
+/* Phone and laptop — a device warning. Amber, because it is a warning. */
+.fy-icon--phone {
+  color: var(--warn-ink);
+  width: 20px;
+  height: 32px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+
+.fy-icon--phone::after {
+  left: 50%;
+  bottom: 2px;
+  width: 6px;
+  height: 2px;
+  margin-left: -3px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.fy-icon--laptop {
+  color: var(--warn-ink);
+  width: 32px;
+  height: 24px;
+}
+
+.fy-icon--laptop::before {
+  left: 4px;
+  right: 4px;
+  top: 0;
+  height: 17px;
+  border: 2px solid currentColor;
+  border-radius: 3px 3px 0 0;
+}
+
+.fy-icon--laptop::after {
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 0 0 2px 2px;
+}
+
+/* ---------- Surfaces ---------- */
+
+/* The app bar along the top. */
+.fy-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  padding: 0 16px 0 20px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.fy-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  padding: 20px;
+}
+
+/* A floating card with a head, a body and a foot. */
+.fy-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-radius: var(--r-4);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+}
+
+.fy-panel__head {
+  padding: 22px 22px 18px;
+}
+
+.fy-panel__title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.fy-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 0 22px 22px;
+}
+
+.fy-panel__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+}
+
+/* A printed page, in its own palette: put it inside [data-paper]. */
+.fy-sheet {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 2px;
+  box-shadow: var(--shadow-page);
+}
+
+/* ---------- Notes, advice and badges ---------- */
+
+/* A boxed note: grey to inform, amber to warn, green for safe. */
+.fy-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--ground);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  color: var(--ink);
+}
+
+.fy-note--warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn-ink);
+}
+
+.fy-note--ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--ok-ink);
+}
+
+.fy-note__title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fy-note__body {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* A full-width amber line, with its fix on the right. */
+.fy-advice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 7px 20px;
+  background: var(--warn-bg);
+  border-bottom: 1px solid var(--warn-line);
+  color: var(--warn-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  animation: bnd-drop 0.3s var(--ease) backwards;
+}
+
+.fy-advice__text {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.fy-advice__fix {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--r-1);
+  background: var(--card);
+  color: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fy-advice__fix:hover {
+  background: var(--sel-bg);
+}
+
+@media (max-width: 799px) {
+  .fy-advice {
+    padding-inline: 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  .fy-advice__fix {
+    min-height: 44px;
+  }
+}
+
+/* A small tag: grey, green (safe) or amber (warning). */
+.fy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--step-ink);
+  background: var(--step-bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+
+.fy-badge--ok {
+  color: var(--ok-ink);
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+}
+
+.fy-badge--warn {
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+}
+
+/* ---------- Progress ---------- */
+
+/* role="progressbar" with aria-valuenow; the bar's width is the percentage. */
+.fy-progress {
+  height: 8px;
+  border-radius: var(--r-2);
+  background: var(--step-bg);
+  overflow: hidden;
+}
+
+.fy-progress__bar {
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ---------- Table ---------- */
+
+/* Wrap the table: on a phone it scrolls sideways inside its box, not the page. */
+.fy-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+}
+
+.fy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.fy-table th {
+  padding: 12px 14px 10px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.fy-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.fy-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fy-table tbody tr:hover td {
+  background: var(--step-bg);
+}
+
+.fy-table .fy-mono {
+  white-space: nowrap;
+}
+
+/* ---------- Empty state ---------- */
+
+.fy-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fy-empty__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fy-empty__text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ---------- Words ---------- */
+
+.fy-wordmark {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.fy-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 25px;
+}
+
+.fy-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* File names, counts, sizes, sheet numbers. */
+.fy-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.fy-muted {
+  color: var(--muted);
+}
+
+.fy-faint {
+  color: var(--faint);
+}
+
+/* A keyboard key, as in "press /". */
+.fy-key {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--faint);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 6px;
+  background: var(--card);
+}

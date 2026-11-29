@@ -1,0 +1,5 @@
+/* NOT loaded by the page (its own CSS is page.css). This records the workbook's header
+ * fill, and test/test-bcf.js reads it from here to check that the two agree. */
+:root[data-theme="light"] {
+  --accent: #0E8C7C;
+}

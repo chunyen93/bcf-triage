@@ -1,0 +1,4 @@
+node_modules/
+prototype/
+.DS_Store
+test/local/

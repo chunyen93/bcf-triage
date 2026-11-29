@@ -1,0 +1,7 @@
+# The tests compare these byte for byte; a CRLF checkout (autocrlf) would fail them.
+test/fixtures/mc_issues.golden.csv text eol=lf
+test/fixtures/bcf_view.golden.json text eol=lf
+vendor/LICENSE-* text eol=lf
+
+# zip containers: no eol filter may ever go near their bytes.
+*.bcfzip binary

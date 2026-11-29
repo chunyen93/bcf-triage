@@ -1,0 +1,243 @@
+/*
+  Fold-y design tokens: every colour, font, radius, shadow and motion the design system uses.
+  A mirror of Fold-y's own tokens (check.mjs holds it to them, name for name, value for value).
+  Nothing else in the package may write a colour: use these.
+
+  Colour meaning — three clearly different hues, never decorative:
+    indigo (--accent*, --btn, --sel-bg) = you can act on this
+    amber  (--warn-*)                   = warning / changes something for good
+    green  (--ok-*)                     = safe / stays on your device
+  Everything else is grey.
+
+  The groups:
+    :root, [data-theme='light']  the light theme (the default)
+    [data-theme='dark']          the dark theme
+    @media prefers-color-scheme  the dark theme again, for a page with no data-theme, so a page
+                                 without the script follows the system setting
+    :root (not themed)           font stacks, the one easing curve, the radii
+    :root, [data-theme]          the theme's own colours, for what lies over a page drawing
+    [data-paper]                 a printed page: its own print palette, light in both themes
+
+  --control-line is the edge of a control that has nothing else to show it is one (WCAG 1.4.11:
+  3 to 1 against what is next to it): a text field, a stepper. Decorative lines (cards, panels,
+  dividers) keep --border and --border-strong.
+
+  Radii: --r-1 small controls, --r-2 fields and buttons, --r-3 cards and the main button, --r-4
+  dialogs. Shadows: --shadow a hairline lift, --shadow-page paper, --shadow-pop what floats
+  (popovers, toasts, dialogs). --scrim dims what lies behind a dialog, --scrim-deep more so.
+
+  The keyframes (bnd-*) are at the end; foldy.css holds the base rules.
+*/
+@import './fonts.css';
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --ground: #f1f3f7;
+  --card: #ffffff;
+  --border: #e2e6ee;
+  --border-strong: #c5ccd9;
+  --control-line: #808a9f;
+  --ink: #151a28;
+  --muted: #4b5568;
+  --faint: #5f6a7f;
+  --accent: #4257e0;
+  --accent-ink: #3345c4;
+  --sel-bg: #e6eafd;
+  --step-bg: #e9edf4;
+  --step-ink: #364153;
+  --warn-ink: #8a5410;
+  --warn-bg: #fdf1dc;
+  --warn-line: #ecd5a8;
+  --ok-ink: #1f6b45;
+  --ok-bg: #e4f3ea;
+  --ok-line: #c5e3d1;
+  --btn: #3345c4;
+  --on-accent: #ffffff;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-page: 0 1px 2px rgb(16 24 40 / 0.1), 0 6px 16px rgb(16 24 40 / 0.08);
+  --shadow-pop: 0 2px 6px rgb(16 24 40 / 0.08), 0 16px 40px rgb(16 24 40 / 0.16);
+  --scrim: rgb(21 26 40 / 0.4);
+  --scrim-deep: rgb(13 15 20 / 0.66);
+  --desk-dot: rgb(21 26 40 / 0.07);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #0d0f14;
+  --card: #161a22;
+  --border: #252b37;
+  --border-strong: #343c4c;
+  --control-line: #5d6880;
+  --ink: #e6e9f0;
+  --muted: #99a3b6;
+  --faint: #7f8a9f;
+  --accent: #8496ff;
+  --accent-ink: #9eacff;
+  --sel-bg: #1c2449;
+  --step-bg: #1e2430;
+  --step-ink: #c5ccda;
+  --warn-ink: #edb863;
+  --warn-bg: #2f2410;
+  --warn-line: #4d3a18;
+  --ok-ink: #7fd0a2;
+  --ok-bg: #11281c;
+  --ok-line: #22442f;
+  --btn: #8496ff;
+  --on-accent: #0d0f14;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-page: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 16px rgb(0 0 0 / 0.35);
+  --shadow-pop: 0 2px 8px rgb(0 0 0 / 0.45), 0 18px 44px rgb(0 0 0 / 0.6);
+  --scrim: rgb(0 0 0 / 0.6);
+  --scrim-deep: rgb(0 0 0 / 0.78);
+  --desk-dot: rgb(255 255 255 / 0.05);
+}
+
+/* No data-theme on the page: follow the system setting (the same values as the dark theme). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --ground: #0d0f14;
+    --card: #161a22;
+    --border: #252b37;
+    --border-strong: #343c4c;
+    --control-line: #5d6880;
+    --ink: #e6e9f0;
+    --muted: #99a3b6;
+    --faint: #7f8a9f;
+    --accent: #8496ff;
+    --accent-ink: #9eacff;
+    --sel-bg: #1c2449;
+    --step-bg: #1e2430;
+    --step-ink: #c5ccda;
+    --warn-ink: #edb863;
+    --warn-bg: #2f2410;
+    --warn-line: #4d3a18;
+    --ok-ink: #7fd0a2;
+    --ok-bg: #11281c;
+    --ok-line: #22442f;
+    --btn: #8496ff;
+    --on-accent: #0d0f14;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-page: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 16px rgb(0 0 0 / 0.35);
+    --shadow-pop: 0 2px 8px rgb(0 0 0 / 0.45), 0 18px 44px rgb(0 0 0 / 0.6);
+    --scrim: rgb(0 0 0 / 0.6);
+    --scrim-deep: rgb(0 0 0 / 0.78);
+    --desk-dot: rgb(255 255 255 / 0.05);
+  }
+}
+
+/* Not themed: font stacks, the one easing curve and the radii. */
+:root {
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  --font-serif: 'IBM Plex Serif', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-3: 14px;
+  --r-4: 20px;
+}
+
+/*
+  The theme's own colours, for what lies over a page drawing without being part of it: the
+  handles of a box, the spots to click, a selected page's outline, the focus ring.
+*/
+:root,
+[data-theme] {
+  --theme-card: var(--card);
+  --theme-accent: var(--accent);
+  --theme-accent-ink: var(--accent-ink);
+}
+
+/*
+  Page drawings use the print palette, in both themes — paper is white in dark mode too. So do
+  the marks on the paper: "Sign here" in teal, what Compare found in amber (the washes are those
+  colours as a faint fill). --ring is the app's indigo where it must show on white: the focus
+  ring on paper and a crop box's edge. --veil is the paper's ground laid over what a crop
+  leaves out.
+*/
+[data-paper] {
+  --ground: #f4f7f6;
+  --card: #ffffff;
+  --border: #dce4e2;
+  --border-strong: #bfcfcc;
+  --control-line: #73968f;
+  --ink: #1b2a2c;
+  --muted: #54696b;
+  --faint: #647473;
+  --step-ink: #3b5052;
+  --step-bg: #edf3f2;
+  --accent: #0e8a80;
+  --accent-ink: #0a6a62;
+  --accent-wash: rgba(14, 138, 128, 0.08);
+  --warn-ink: #8a5b18;
+  --warn-wash: rgba(138, 91, 24, 0.24);
+  --ring: #4257e0;
+  --veil: rgba(244, 247, 246, 0.74);
+}
+
+@keyframes bnd-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes bnd-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@keyframes bnd-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bnd-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes bnd-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes bnd-thumb {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes bnd-toast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+}
+
+@keyframes bnd-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+}
+
+/* Run it `alternate`: it swells, then (backwards) settles. */
+@keyframes bnd-pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+}

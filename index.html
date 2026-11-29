@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BCF Triage</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="design-system/tokens.css" />
+    <link rel="stylesheet" href="design-system/foldy.css" />
+    <script src="design-system/foldy.js" defer></script>
+    <link rel="stylesheet" href="page.css" />
+    <style id="bt-page-css"></style>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="fy-header top">
+      <a class="fy-wordmark" href="./">BCF Triage</a>
+      <span class="fy-badge fy-badge--ok">
+        <span class="fy-icon fy-icon--lock" aria-hidden="true"></span>
+        Stays on your device
+      </span>
+      <span class="spacer"></span>
+      <div role="radiogroup" aria-label="Theme" class="fy-segment fy-segment--compact" data-foldy-theme>
+        <button type="button" role="radio" aria-checked="false" tabindex="-1" class="fy-segment__option" data-value="light">Light</button>
+        <button type="button" role="radio" aria-checked="false" tabindex="-1" class="fy-segment__option" data-value="dark">Dark</button>
+        <button type="button" role="radio" aria-checked="true" tabindex="0" class="fy-segment__option" data-value="auto">Auto</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- intake: drop zone, busy, wrong file -->
+      <section class="intake" id="bt-intake" aria-labelledby="intake-title">
+        <h1 class="fy-title" id="intake-title">Model Checker result</h1>
+
+        <div class="fy-note fy-note--warn" id="bt-banner" role="alert" hidden>
+          <span class="fy-note__title" id="bt-banner-t"></span>
+          <span class="fy-note__body" id="bt-banner-b"></span>
+        </div>
+
+        <label class="drop" id="bt-drop">
+          <input type="file" id="bt-file" accept=".bcfzip" class="visually-hidden" />
+          <span class="drop-glyph fy-mono" aria-hidden="true">.bcfzip</span>
+          <span class="drop-lead">Drop the Model Checker <span class="fy-mono">.bcfzip</span> here</span>
+          <span class="fy-btn fy-btn--primary drop-btn" aria-hidden="true">Choose a .bcfzip</span>
+          <span class="drop-sub fy-faint">BCF 2.1 · one archive at a time · up to 1 GB</span>
+        </label>
+
+        <p class="sample"><button type="button" class="fy-btn fy-btn--link" id="bt-sample">Try a sample file</button></p>
+
+        <div class="busy" id="bt-busy" hidden role="status" aria-live="polite">
+          <ol class="phases" id="bt-phases">
+            <li><span class="ph-mark" aria-hidden="true"></span><span>Reading <span class="fy-mono" id="bt-busy-name"></span></span></li>
+            <li><span class="ph-mark" aria-hidden="true"></span><span>Unpacking the archive</span></li>
+            <li><span class="ph-mark" aria-hidden="true"></span><span>Collecting snapshots</span></li>
+          </ol>
+        </div>
+
+        <div class="outputs">
+          <span class="fy-kicker">You get</span>
+          <ul>
+            <li><span class="fy-mono">mc_issues_<span class="fy-faint">date</span>.xlsx</span> <span class="fy-muted">one sheet per IFC entity</span></li>
+            <li><span class="fy-mono">mc_issues_<span class="fy-faint">date</span>.pdf</span> <span class="fy-muted">the issue list as shown, with snapshots</span></li>
+            <li><span class="fy-mono">mc_issues_<span class="fy-faint">date</span>.csv</span> <span class="fy-muted">for Dynamo</span></li>
+            <li><span class="fy-mono">mc_snapshots_<span class="fy-faint">date</span>.zip</span> <span class="fy-muted">every snapshot, named by topic</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- result: built by app.js from the archive -->
+      <section class="result" id="bt-result" hidden aria-labelledby="result-title"></section>
+    </main>
+
+    <footer class="foot fy-faint">
+      <span class="fy-mono" id="bt-version"></span>
+      <span aria-hidden="true">·</span>
+      <span>MIT licence</span>
+      <span aria-hidden="true">·</span>
+      <span>Not affiliated with BCA or CORENET X</span>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/chunyen93/bcf-triage">Source on GitHub</a>
+    </footer>
+
+    <!-- the printed report (Download PDF report): built on demand, shown only in print -->
+    <section class="print" id="bt-print" data-paper aria-hidden="true"><p class="p-none">Load a .bcfzip, then use Download PDF report.</p></section>
+
+    <dialog class="fy-dialog lb" id="bt-lb" aria-label="Snapshot">
+      <div class="lb-img" id="bt-lb-img"></div>
+      <div class="lb-bar">
+        <div class="lb-nav">
+          <button type="button" class="fy-btn" id="bt-lb-prev" aria-label="Previous snapshot">←</button>
+          <button type="button" class="fy-btn" id="bt-lb-next" aria-label="Next snapshot">→</button>
+        </div>
+        <p class="lb-t" id="bt-lb-t"></p>
+        <button type="button" class="fy-btn" id="bt-lb-x">Close</button>
+      </div>
+    </dialog>
+  </body>
+</html>

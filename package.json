@@ -1,0 +1,17 @@
+{
+  "name": "bcf-triage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turns a CORENET X Model Checker .bcfzip into a filterable issue list, a CSV, an Excel workbook and a printable PDF report, entirely in the browser.",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "exceljs": "^4.4.0",
+    "fflate": "0.8.2"
+  },
+  "scripts": {
+    "test": "node test/test-bcf.js && node test/test-bcf-view.js && node test/test-page.js && node test/test-licences.js",
+    "vendor": "node scripts/vendor.js",
+    "convert": "node convert.js"
+  }
+}
