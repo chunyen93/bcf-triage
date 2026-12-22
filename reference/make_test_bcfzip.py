@@ -128,6 +128,7 @@ def write_zip(path, topics):
             # STORED, not DEFLATED: the archive then has no dependency on which zlib
             # build regenerated it, so the committed fixture stays byte-identical.
             info.compress_type = zipfile.ZIP_STORED
+            info.create_system = 3          # else it records the OS that ran this
             z.writestr(info, data)
     return path
 

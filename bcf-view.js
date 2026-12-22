@@ -3,7 +3,7 @@
  * entry map; no DOM, so test/test-bcf-view.js drives the same code the page does.
  *
  * bcf-core.js stays the frozen contract (CSV / xlsx / snapshot zip, Schema v2). Nothing in
- * here feeds a download: the downloads are always the whole archive, never this view.
+ * here feeds those downloads: they are always the whole archive. Only the PDF prints this view.
  *
  * Conservative by design: a storey name it cannot place keeps first-seen order above
  * ground, and a message it is not sure of stays plain. A wrong red number is worse than
@@ -33,6 +33,7 @@ export function rank(raw) {
   let s = base(raw);
   if (!s) return null;
   for (const [w, n] of Object.entries(WORD)) s = s.replace(new RegExp("\\b" + w.toUpperCase() + "\\b"), String(n));
+  s = s.replace(/^([BL] ?\d+) ?M\b/, "$1 MEZZ");       // "B1M", "L1M"
 
   // fractional nudges within one storey number: letter A/B…, mezzanine, transfer
   const nudge = (rest) => {
@@ -44,20 +45,6 @@ export function rank(raw) {
     return f;
   };
 
-  // roof family on top; upper roof / LMR / tank above the roof
-  if (/\b(UPPER ROOF|TOP ROOF|ROOF 2|LIFT MOTOR ROOM|LMR|WATER TANK)\b/.test(s)) return 10002;
-  if (/\bLOWER ROOF\b/.test(s)) return 10000;
-  if (/\bROOF\b|^RF\b|^R$/.test(s)) return 10001;
-  if (/\bATTIC\b/.test(s)) return 9999;
-
-  // basements: "Basement 2", "B2", "2nd Basement"
-  let m = /\bBASEMENT\s*(\d+)\b/.exec(s) || /^B\s*(\d+)\b/.exec(s) || /^(\d+)(?:ST|ND|RD|TH)\s+BASEMENT\b/.exec(s);
-  if (m) return -(+m[1]) + nudge(s.slice(m.index + m[0].length)) * -1 / 10;
-  if (/^BASEMENT$/.test(s)) return -1;
-
-  // ground
-  if (/^(GROUND|GF|G\/F|G)( (FLOOR|STOREY|LEVEL))?\b/.test(s)) return 0.9 + nudge(s.replace(/^(GROUND|GF|G\/F|G)( (FLOOR|STOREY|LEVEL))?/, ""));
-
   // numbered: the FIRST number tied to a storey word — "2nd Storey FL4 Mezz" is 2, not 4
   const pats = [
     new RegExp("^" + ORD + " (?:STOREY|STORY|LEVEL|FLOOR)\\b"),
@@ -65,6 +52,24 @@ export function rank(raw) {
     /^(?:L|FL|F)\s*(-?\d+)\b/,
     /^(-?\d+)(?=[A-Z]?\b)/,
   ];
+
+  // roof family on top; upper roof / LMR / tank above the roof. A storey number wins:
+  // "Level 5 Roof Garden" is on 5. A bare number does not: "02 Roof" may just be a list prefix.
+  if (!pats.slice(0, 3).some((p) => p.test(s))) {
+    if (/\b(UPPER ROOF|TOP ROOF|ROOF 2|LIFT MOTOR ROOM|LMR|WATER TANK)\b/.test(s)) return 10002;
+    if (/\bLOWER ROOF\b/.test(s)) return 10000;
+    if (/\bROOF\b|^RF\b|^R$/.test(s)) return 10001;
+    if (/\bATTIC\b/.test(s)) return 9999;
+  }
+
+  // basements: "Basement 2", "B2", "2nd Basement"
+  let m = /\bBASEMENT\s*(\d+)\b/.exec(s) || /^B\s*(\d+)\b/.exec(s) || /^(\d+)(?:ST|ND|RD|TH)\s+BASEMENT\b/.exec(s);
+  if (m) return -(+m[1]) + nudge(s.slice(m.index + m[0].length)) / 10;
+  if (/^BASEMENT$/.test(s)) return -1;
+
+  // ground
+  if (/^(GROUND|GF|G\/F|G)( (FLOOR|STOREY|LEVEL))?\b/.test(s)) return 0.9 + nudge(s.replace(/^(GROUND|GF|G\/F|G)( (FLOOR|STOREY|LEVEL))?/, ""));
+
   for (const p of pats) {
     m = p.exec(s);
     if (m) return +m[1] + nudge(s.slice(m.index + m[0].length));
@@ -105,7 +110,7 @@ export function storeyCode(name) {
   const r = rank(name);
   if (r === null) return "";
   if (r >= 9999) return { 9999: "AT", 10000: "LR", 10001: "RF", 10002: "UR" }[r];
-  if (r < 0) return "B" + Math.abs(Math.trunc(r));
+  if (r < 0) return "B" + Math.ceil(-r);       // "B1 Mezzanine" is -0.95
   if (r >= 0.9 && r < 2 && /^(GROUND|GF|G\/F|G)\b/.test(base(name))) return r >= 1.4 ? "GM" : "G";
   return String(Math.trunc(r));
 }
@@ -119,7 +124,7 @@ const QTY = new RegExp(String.raw`(?<![A-Za-z0-9_'"#\-.])(${NUM})\s?(${UNIT})(?!
 const FREE = new RegExp(String.raw`(?<![A-Za-z0-9_$\-])${NUM}`);
 const LIMIT = /\b(minimum|maximum|min\.?|max\.?|required|requirement|at least|at most|not less than|not more than|no less than|no more than|limit|threshold|allowed|permitted)\b|[≥≤<>]/i;
 const NEG = /\b(not|no|never|nor|without)\b|n't\b/i;
-const FAMILY = (u) => ({ "mm²": "a", mm2: "a", "m²": "a", m2: "a", sqm: "a", "sq m": "a", "sq.m": "a", "sqm.": "a",
+const FAMILY = (u) => ({ "mm²": "a", mm2: "a", "m²": "a", m2: "a", sqm: "a", "sq m": "a", "sq.m": "a", "sq. m": "a",
   "m³": "v", m3: "v", mm: "l", cm: "l", m: "l", "%": "p", "°": "d", deg: "d" }[u.toLowerCase().replace(/\s/g, " ")] || u);
 const val = (s) => parseFloat(s.replace(/,/g, ""));
 /** value in its family's base unit (m, m², m³), so a limit in m and a value in mm compare */

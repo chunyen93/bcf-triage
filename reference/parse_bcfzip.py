@@ -6,19 +6,19 @@ Usage:
     python parse_bcfzip.py <ModelChecker.bcfzip> [-p previous_mc_issues.csv] [-o outdir]
 
 Outputs (in outdir, default ./mc_out; <D> = YYYYMMDD run date, override with --date):
-    mc_issues_<D>.csv   - frozen v1 schema, deterministic order (Dynamo contract)
+    mc_issues_<D>.csv   - frozen v2 schema, deterministic order (Dynamo contract)
     mc_diff_<D>.csv     - only when -p given: NEW / PERSISTING / FIXED per IssueKey
-    mc_issues_<D>.xlsx  - Summary + one sheet per IFC entity, columns in Schema v1 order
+    mc_issues_<D>.xlsx  - Summary + one sheet per IFC entity, columns in Schema v2 order
 
-CSV SCHEMA v1 (frozen - never reorder, never rename):
+CSV SCHEMA v2 (frozen - never reorder, never rename):
     IssueKey,GlobalId,RuleId,Agency,IfcEntity,PredefinedType,ObjectType,Level,Name,
-    Message,StampText,Code,TopicGuid,Model
+    Message,StampText,Code,TopicGuid,Model,Description
 Sort: GlobalId, RuleId, normalized Message. Encoding UTF-8, LF line endings.
 IssueKey = sha1(GlobalId|RuleId|digit-stripped Message)[:10]  -> stable across
 checker cycles even when sequence numbers (QC003B-000366) and measured values
 (e.g. "1.982m2") change.
 """
-import argparse, csv, datetime, hashlib, io, json, re, sys, zipfile
+import argparse, csv, datetime, hashlib, json, re, zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -138,6 +138,8 @@ def write_xlsx(rows, path):
     from openpyxl.utils import get_column_letter
     wb = openpyxl.Workbook()
     link = Font(color="0563C1", underline="single")
+    def sheet_name(ent):                # openpyxl cannot name a sheet ""
+        return (ent or "(no entity)")[:31]
 
     entities = sorted({r["IfcEntity"] for r in rows})
 
@@ -152,15 +154,16 @@ def write_xlsx(rows, path):
     for k in sorted(counts):
         ws.append([*k, counts[k]])
         c = ws.cell(row=ws.max_row, column=1)
-        c.hyperlink = "#'%s'!A1" % k[0][:31]
+        c.hyperlink = "#'%s'!A1" % sheet_name(k[0])
+        c.value = k[0] or "(no entity)"
         c.font = link
     ws.append([])
     ws.append(["TOTAL", "", "", len(rows)])
 
-    # --- One sheet per entity, columns in exact Schema v1 order ---
+    # --- One sheet per entity, columns in exact Schema v2 order ---
     sheet_cols = COLUMNS
     for ent in entities:
-        ws = wb.create_sheet(ent[:31])
+        ws = wb.create_sheet(sheet_name(ent))
         back = ws.cell(row=1, column=1, value="\u2190 Back to Summary")
         back.hyperlink = "#Summary!A1"
         back.font = link
@@ -168,6 +171,9 @@ def write_xlsx(rows, path):
         for r in sorted((r for r in rows if r["IfcEntity"] == ent),
                         key=lambda r: (r["Level"], r["Name"], r["RuleId"])):
             ws.append([r[c] for c in sheet_cols])
+            for cell in ws[ws.max_row]:
+                if cell.data_type == "f":       # archive text starting "=" is never a formula
+                    cell.data_type = "s"
 
     # --- formatting: bold header row, freeze pane, sane widths ---
     widths = {"IssueKey": 12, "GlobalId": 24, "RuleId": 10, "Agency": 9,

@@ -38,19 +38,13 @@ export const MAX_FILE_BYTES = 1024 ** 3;
 export const MAX_ENTRY_BYTES = 128 * 1024 ** 2;
 export const MAX_TOTAL_BYTES = 2 * 1024 ** 3;
 
-const DEC = new TextDecoder("utf-8");
+const DEC = new TextDecoder("utf-8");      // drops a byte-order mark, as Python's utf-8-sig does
 const ENC = new TextEncoder();
 
 // Code-unit order, which is what Python's tuple sort gives for the BMP text a checker
 // emits. Never localeCompare: its answer depends on the machine's locale, and the sort
 // order is part of the frozen contract.
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-
-/** Bytes -> text with any byte-order mark dropped, as Python's utf-8-sig codec does. */
-function text(bytes) {
-  const s = DEC.decode(bytes);
-  return s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s;
-}
 
 /** The topic folder an entry sits in — "<guid>/mc.json" -> "<guid>". */
 function folderOf(name) {
@@ -76,7 +70,8 @@ export async function issueKey(globalId, ruleId, msg) {
 // ── markup.bcf ───────────────────────────────────────────────────────────────
 // The page has no DOMParser in Node and the workbook is written in both places, so the
 // Description is read by ONE small extractor rather than a parser per runtime. It handles
-// what a markup.bcf actually contains: a BOM, the five predefined entities, and CDATA.
+// what a markup.bcf actually contains: a BOM, the five predefined entities, numeric
+// references (&#178;), CRLF line ends, and CDATA.
 
 /** Raw inner XML of the first <tag …>…</tag>, or null when there is no such element. */
 function innerXml(xml, tag) {
@@ -87,10 +82,14 @@ function innerXml(xml, tag) {
   return close ? rest.slice(0, close.index) : null;
 }
 
-/** &amp; goes last, so "&amp;lt;" ends up as "&lt;" rather than as "<". */
+const ENTITIES = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" };
+/** One pass, so "&amp;lt;" ends up as "&lt;" rather than as "<". */
 function decodeEntities(s) {
-  return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  return s.replace(/&(?:#x([0-9a-fA-F]+)|#(\d+)|(lt|gt|quot|apos|amp));/g, (all, hex, dec, name) => {
+    if (name) return ENTITIES[name];
+    const n = hex ? parseInt(hex, 16) : Number(dec);
+    return n <= 0x10FFFF ? String.fromCodePoint(n) : all;
+  });
 }
 
 /** Element text as ElementTree hands it over: CDATA verbatim, entities decoded around it. */
@@ -109,7 +108,8 @@ function decodeXmlText(raw) {
 
 /** The topic's <Topic><Description> text, or "" when the file has none. */
 export function topicDescription(bytes) {
-  const topic = innerXml(text(bytes), "Topic");
+  // an XML parser reads CRLF as LF, so the reference's Description never holds a CR
+  const topic = innerXml(DEC.decode(bytes).replace(/\r\n?/g, "\n"), "Topic");
   if (topic === null) return "";
   const desc = innerXml(topic, "Description");
   return desc === null ? "" : decodeXmlText(desc).trim();
@@ -121,7 +121,7 @@ export function topicDescription(bytes) {
  *  a topic nobody can parse is skipped, because one bad folder must not lose the run. */
 function readMc(bytes) {
   try {
-    let d = JSON.parse(text(bytes));
+    let d = JSON.parse(DEC.decode(bytes));
     if (typeof d === "string") d = JSON.parse(d);
     return d && typeof d === "object" && !Array.isArray(d) ? d : null;
   } catch {
@@ -287,7 +287,7 @@ const WIDTHS = { IssueKey: 12, GlobalId: 24, RuleId: 10, Agency: 10, IfcEntity: 
                  Issues: 10 };
 const WRAP = new Set(["Name", "ObjectType", "Message", "StampText", "Description"]);
 const LINK = { color: { argb: "FF0563C1" }, underline: true };
-// Header fill = the app's light-theme --accent (app.css), white bold text on it.
+// Header: white bold text on teal.
 const HEAD = { font: { bold: true, color: { argb: "FFFFFFFF" } },
                fill: { type: "pattern", pattern: "solid", fgColor: { argb: "FF0E8C7C" } },
                alignment: { vertical: "middle" } };
@@ -387,7 +387,7 @@ export function buildWorkbook(rows, Workbook) {
   return wb;
 }
 
-/** What the page prints above the download buttons. */
+/** The counts convert.js prints. */
 export function summarise(rows) {
   const counts = new Map();
   for (const r of rows) counts.set(r.IfcEntity, (counts.get(r.IfcEntity) || 0) + 1);

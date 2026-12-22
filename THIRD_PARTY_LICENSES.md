@@ -33,7 +33,7 @@ package's metadata). Each keeps its own licence:
   sha.js (MIT and BSD-3-Clause)
 - browserify's module loader and empty stubs, MIT: browser-pack, browser-resolve, browserify
 
-## fflate 0.8.2 — MIT
+## fflate 0.8.4 — MIT
 
 `vendor/fflate.js`, copied unchanged from the `fflate` npm package (`esm/browser.js`).
 Copyright (c) 2023 Arjun Barrett. https://github.com/101arrowz/fflate

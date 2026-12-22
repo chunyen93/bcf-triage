@@ -384,10 +384,6 @@ main {
   font-size: 12.5px;
 }
 
-.rb-h .fy-btn--link {
-  font-size: 13px;
-}
-
 .tot {
   display: flex;
   align-items: flex-end;
@@ -1526,7 +1522,6 @@ main {
   border-top: 1px solid var(--border);
   font-size: 13px;
 }
-
 
 .foot a {
   color: var(--accent-ink);

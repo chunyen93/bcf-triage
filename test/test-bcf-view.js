@@ -112,7 +112,8 @@ if (text !== golden) {
 const R = {
   "B1": -1, "Basement 1": -1, "Basement 2": -2, "2nd Basement": -2, "Level -1": -1,
   "GF": 0.9, "Ground Floor": 0.9, "1st Storey": 1, "Storey 1": 1, "Level 01": 1, "L2": 2,
-  "02": 2, "2nd Storey FL4 Mezz": 2.5, "2nd Storey Mezzanine": 2.5, "3rd Storey A": 3.01,
+  "02": 2, "2nd Storey FL4 Mezz": 2.5, "2nd Storey Mezzanine": 2.5, "L1M": 1.5, "L01M_ARCH": 1.5, "B1M": -0.95,
+  "Level 5 Roof Garden": 5, "5th Storey Roof Terrace": 5, "L5 Roof Garden": 5, "Roof Garden": 10001, "02 Roof": 10001, "3rd Storey A": 3.01,
   "3rd Storey B": 3.02, "Storey 3A": 3.01, "Level 3 Transfer": 3.4, "Roof": 10001,
   "RF": 10001, "Upper Roof": 10002, "LMR": 10002, "Lower Roof": 10000,
   "1ST STOREY_ARCH": 1, "Mezzanine": null, "Transfer": null, "Podium": null,
@@ -152,6 +153,14 @@ ok(rank("Roof") < rank("Upper Roof") && rank("Roof") < rank("LMR"), "Roof sits b
      "B1 / Basement 1 / Basement tie and keep first-seen order");
   ok(eq(orderStoreys(["Basement 2", "2nd Basement", "B3", "Basement 1"]).order,
         ["Basement 1", "Basement 2", "2nd Basement", "B3"]), "basements: 1 above 2 above 3");
+  ok(eq(orderStoreys(["B1", "GF", "B2", "B1 Mezzanine"]).order, ["GF", "B1 Mezzanine", "B1", "B2"])
+     && storeyCode("B1 Mezzanine") === "B1" && storeyCode("Level -1 Mezz") === "B1",
+     "a basement mezzanine sits above its basement and keeps its number");
+  ok(eq(orderStoreys(["B1", "L1M", "B2", "L2", "B1M", "L1", "Roof"]).order, ["Roof", "L2", "L1M", "L1", "B1M", "B1", "B2"]),
+     "L1M sits between L1 and L2, B1M between B1 and L1");
+  ok(eq(orderStoreys(["Roof", "Level 5 Roof Garden", "Level 6", "Level 4"]).order,
+        ["Roof", "Level 6", "Level 5 Roof Garden", "Level 4"]) && storeyCode("Level 5 Roof Garden") === "5",
+     "a numbered roof garden sits at its own storey, not with the main roof");
   ok(eq(orderStoreys(["Podium"]).order, ["Podium"]) && orderStoreys(["Podium"]).zone.Podium === "above",
      "an archive of only unknown names keeps them, above ground");
 }
@@ -199,6 +208,7 @@ ok(wrong === 0, "zero wrong parses in the battery", wrong);
 ok(measure("Offset 300mm exceeds maximum 0.5m") === null, "300mm vs maximum 0.5m does not exceed it: plain");
 ok(measure("Offset 600mm exceeds maximum 0.5m")?.measured === 600, "600mm vs maximum 0.5m does exceed it: parsed");
 ok(measure("Width 0.8m is less than the minimum 900mm")?.measured === 0.8, "0.8m vs minimum 900mm fails it: parsed");
+ok(measure("Area 1.9 sq. m is below the minimum 3 m2")?.measured === 1.9, "sq. m and m2 are one unit: parsed");
 ok(parsed === 7, "7 of 22 battery messages parse (the rest stay plain)", parsed);
 
 // the red span lands on the measured value even when the limit comes first
