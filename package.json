@@ -7,7 +7,7 @@
   "type": "module",
   "devDependencies": {
     "exceljs": "^4.4.0",
-    "fflate": "0.8.2"
+    "fflate": "0.8.4"
   },
   "scripts": {
     "test": "node test/test-bcf.js && node test/test-bcf-view.js && node test/test-page.js && node test/test-licences.js",

@@ -71,7 +71,7 @@ message text with digit runs collapsed to `#`.
     each get a dropdown. Summary filters A1:D<last data row>; the blank row
     and TOTAL sit outside the range.
   - **Header rows** (Summary row 1, entity row 2): bold white text on a solid
-    fill of the app's light-theme accent (#0E8C7C), vertically centred.
+    teal fill (#0E8C7C), vertically centred.
   - **Back-link** A1 is bold, blue and underlined; rows 1-2 stay frozen.
   - **Long text wraps** — Name, ObjectType, Message, StampText and
     Description wrap inside narrower columns; every data cell is top-aligned

@@ -223,7 +223,7 @@ function update(enter) {
 }
 
 const KEEP = ["data-ag", "data-model", "data-cell", "data-hst", "data-hent", "data-disc", "data-tp",
-              "data-pg", "data-sec", "data-pan", "data-go", "data-all"];
+              "data-is", "data-pg", "data-tg", "data-sec", "data-pan", "data-go", "data-all"];
 function focusKey() {
   const f = document.activeElement;
   if (!f || !f.closest || !f.closest("#bt-result")) return null;
@@ -426,8 +426,11 @@ function rowHTML(it) {
 const modelCell = (m, max = 24) => (m ? `<td class="md" title="${esc(m)}">${esc(midTrunc(m.replace(/\.ifc$/i, ""), max))}</td>` : '<td class="md"></td>');
 const levelCell = (l) => `<td class="lv">${l ? esc(l) : '<span class="fy-faint">—</span>'}</td>`;
 
+/** The topic picked in an expanded issue; undefined when none is, or the filters hide it. */
+const pickedTopic = (id, rows) => (rows.some((r) => r.TopicGuid === U.topic[id]) ? U.topic[id] : undefined);
+
 function detailHTML(is, rows, topics) {
-  const tg = U.topic[is.id];
+  const tg = pickedTopic(is.id, rows);
   const t = topics.find((x) => x.guid === tg) || topics.find((x) => x.snaps.length) || topics[0];
   const sel = tg ? rows.filter((r) => r.TopicGuid === tg) : rows;
   const list = U.all.has(is.id) ? sel : sel.slice(0, 8);
@@ -690,17 +693,18 @@ $("bt-lb").addEventListener("close", () => {
 
 function copyIds(id) {
   const is = D.V.issues.find((i) => i.id === id);
-  const tg = U.topic[id];
-  const ids = is.rows.filter((r) => matches(r, F) && (!tg || r.TopicGuid === tg)).map((r) => r.GlobalId);
+  const rows = is.rows.filter((r) => matches(r, F)), tg = pickedTopic(id, rows);
+  const ids = rows.filter((r) => !tg || r.TopicGuid === tg).map((r) => r.GlobalId);
   const txt = ids.join("\n");
   const done = () => toast("Copied " + plural(ids.length, "GlobalId"));
   const fallback = () => {
     const ta = document.createElement("textarea");
     ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.append(ta); ta.select();
-    try { document.execCommand("copy"); } catch { /* nothing more to try */ }
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch { /* nothing more to try */ }
     ta.remove();
-    done();
+    if (copied) done(); else toast("The browser blocked copying. Select the GlobalIds in the table instead.");
   };
   // navigator.clipboard needs a secure context (localhost / https); file:// is not one
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback);

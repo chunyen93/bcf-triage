@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 import { parseBcfzip, csvBytes, buildWorkbook, snapshotEntries, zipSnapshots,
-         unzipBcf, summarise, sizeGuard, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES,
+         unzipBcf, topicDescription, summarise, sizeGuard, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES,
          COLUMNS, SHEET_COLUMNS } from "../bcf-core.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -79,6 +79,25 @@ ok(csvText.includes(",'=1+1\n") && csvText.includes(",'@SUM(1+1)\n"),
    "a Description starting = or @ is written with a leading '");
 ok(csvText.includes(",'-Basic Wall:RC 100mm,-1,-0.5,"),
    "text starting - is prefixed, the plain numbers -1 and -0.5 are not");
+
+// numeric references, CRLF and double-escaping, as Python's ElementTree reads them
+{
+  const xml = "<Markup><Topic><Description>5m&#178; &#x2265; 3\r\n&amp;lt;</Description></Topic></Markup>";
+  const got = topicDescription(new TextEncoder().encode(xml));
+  ok(got === "5m² ≥ 3\n&lt;", "a Description's numeric references and CRLF are decoded", JSON.stringify(got));
+}
+// a broken ZIP64 archive (size fields 0xFFFFFFFF, no ZIP64 record): fflate 0.8.2 never returned
+{
+  const u16 = (...n) => n.flatMap((x) => [x & 255, x >>> 8]), u32 = (...n) => n.flatMap((x) => u16(x & 65535, x >>> 16));
+  const MAX = 0xFFFFFFFF;
+  const entry = [...u32(0x02014b50), ...u16(45, 45, 0, 0, 0, 0), ...u32(0, MAX, MAX), ...u16(0, 0, 0, 0, 0), ...u32(0, 0)];
+  const z64 = [...u32(0x06064b50, 44, 0), ...u16(45, 45), ...u32(0, 0, 1, 0, 1, 0, entry.length, 0, 0, 0)];
+  const locator = [...u32(0x07064b50, 0, entry.length, 0, 1)];
+  const end = [...u32(0x06054b50), ...u16(0, 0, 0xFFFF, 0xFFFF), ...u32(entry.length, MAX), ...u16(0)];
+  let threw = false;
+  try { unzipBcf(new Uint8Array([...entry, ...z64, ...locator, ...end])); } catch { threw = true; }
+  ok(threw, "a malformed ZIP64 archive is refused, not looped on forever");
+}
 
 // ── (b) the workbook, re-opened ──────────────────────────────────────────────
 const require = createRequire(import.meta.url);
@@ -139,12 +158,7 @@ for (const ent of entities) {
 }
 
 // ── (b2) the workbook's formatting, re-opened — styling only, no cell moved ──
-// The header fill is the app's own light-theme accent, read from app.css, not a guess.
-const css = fs.readFileSync(path.join(here, "..", "app.css"), "utf8");
-const lightBlock = (css.match(/:root\[data-theme="light"\]\s*\{([^}]*)\}/) || [])[1] || "";
-const accentHex = ((lightBlock.match(/--accent:\s*#([0-9a-fA-F]{6})/) || [])[1] || "")
-  .toUpperCase();
-ok(accentHex.length === 6, "app.css light theme carries an --accent hex", accentHex);
+const HEAD_FILL = "FF0E8C7C";      // the teal reference/bcf-csv-standard.md names
 const filterRef = (af) => (typeof af === "string" ? af
   : af && af.from && af.to ? cellRef(af.from) + ":" + cellRef(af.to) : String(af));
 function cellRef(x) {
@@ -158,10 +172,10 @@ function headerStyled(sheet, hdr, cols, label) {
     const f = cell.font || {}, fill = cell.fill || {}, al = cell.alignment || {};
     if (!(f.bold && f.color && f.color.argb === "FFFFFFFF"
           && fill.type === "pattern" && fill.pattern === "solid"
-          && fill.fgColor && fill.fgColor.argb === "FF" + accentHex
+          && fill.fgColor && fill.fgColor.argb === HEAD_FILL
           && al.vertical === "middle")) bad.push(cell.address);
   }
-  ok(bad.length === 0, label + ": header is bold white on the accent fill, centred",
+  ok(bad.length === 0, label + ": header is bold white on the teal fill, centred",
      bad.join(" "));
 }
 function rowsBordered(sheet, from, to, cols, label) {

@@ -21,7 +21,7 @@ const wantSnaps = args.includes("--snapshots");
 // the flag is absent, shifting every path along by one
 const skip = new Set([dIdx >= 0 ? dIdx + 1 : -1]);
 const rest = args.filter((a, i) => !a.startsWith("--") && !skip.has(i));
-if (rest.length < 2) {
+if (rest.length < 2 || !/^\d{8}$/.test(stamp)) {
   console.error("usage: node convert.js <ModelChecker.bcfzip> <outdir>"
                 + " [--date YYYYMMDD] [--snapshots]");
   process.exit(2);
