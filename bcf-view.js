@@ -33,6 +33,7 @@ export function rank(raw) {
   let s = base(raw);
   if (!s) return null;
   for (const [w, n] of Object.entries(WORD)) s = s.replace(new RegExp("\\b" + w.toUpperCase() + "\\b"), String(n));
+  s = s.replace(/^([BL] ?\d+) ?M\b/, "$1 MEZZ");       // "B1M", "L1M"
 
   // fractional nudges within one storey number: letter A/B…, mezzanine, transfer
   const nudge = (rest) => {

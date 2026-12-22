@@ -112,7 +112,7 @@ if (text !== golden) {
 const R = {
   "B1": -1, "Basement 1": -1, "Basement 2": -2, "2nd Basement": -2, "Level -1": -1,
   "GF": 0.9, "Ground Floor": 0.9, "1st Storey": 1, "Storey 1": 1, "Level 01": 1, "L2": 2,
-  "02": 2, "2nd Storey FL4 Mezz": 2.5, "2nd Storey Mezzanine": 2.5, "3rd Storey A": 3.01,
+  "02": 2, "2nd Storey FL4 Mezz": 2.5, "2nd Storey Mezzanine": 2.5, "L1M": 1.5, "L01M_ARCH": 1.5, "B1M": -0.95, "3rd Storey A": 3.01,
   "3rd Storey B": 3.02, "Storey 3A": 3.01, "Level 3 Transfer": 3.4, "Roof": 10001,
   "RF": 10001, "Upper Roof": 10002, "LMR": 10002, "Lower Roof": 10000,
   "1ST STOREY_ARCH": 1, "Mezzanine": null, "Transfer": null, "Podium": null,
@@ -155,6 +155,8 @@ ok(rank("Roof") < rank("Upper Roof") && rank("Roof") < rank("LMR"), "Roof sits b
   ok(eq(orderStoreys(["B1", "GF", "B2", "B1 Mezzanine"]).order, ["GF", "B1 Mezzanine", "B1", "B2"])
      && storeyCode("B1 Mezzanine") === "B1" && storeyCode("Level -1 Mezz") === "B1",
      "a basement mezzanine sits above its basement and keeps its number");
+  ok(eq(orderStoreys(["B1", "L1M", "B2", "L2", "B1M", "L1", "Roof"]).order, ["Roof", "L2", "L1M", "L1", "B1M", "B1", "B2"]),
+     "L1M sits between L1 and L2, B1M between B1 and L1");
   ok(eq(orderStoreys(["Podium"]).order, ["Podium"]) && orderStoreys(["Podium"]).zone.Podium === "above",
      "an archive of only unknown names keeps them, above ground");
 }
