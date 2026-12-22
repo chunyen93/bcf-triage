@@ -45,11 +45,22 @@ export function rank(raw) {
     return f;
   };
 
-  // roof family on top; upper roof / LMR / tank above the roof
-  if (/\b(UPPER ROOF|TOP ROOF|ROOF 2|LIFT MOTOR ROOM|LMR|WATER TANK)\b/.test(s)) return 10002;
-  if (/\bLOWER ROOF\b/.test(s)) return 10000;
-  if (/\bROOF\b|^RF\b|^R$/.test(s)) return 10001;
-  if (/\bATTIC\b/.test(s)) return 9999;
+  // numbered: the FIRST number tied to a storey word — "2nd Storey FL4 Mezz" is 2, not 4
+  const pats = [
+    new RegExp("^" + ORD + " (?:STOREY|STORY|LEVEL|FLOOR)\\b"),
+    /^(?:STOREY|STORY|LEVEL|LVL|FLOOR|FLR)\s*(-?\d+)/,
+    /^(?:L|FL|F)\s*(-?\d+)\b/,
+    /^(-?\d+)(?=[A-Z]?\b)/,
+  ];
+
+  // roof family on top; upper roof / LMR / tank above the roof. A storey number wins:
+  // "Level 5 Roof Garden" is on 5. A bare number does not: "02 Roof" may just be a list prefix.
+  if (!pats.slice(0, 3).some((p) => p.test(s))) {
+    if (/\b(UPPER ROOF|TOP ROOF|ROOF 2|LIFT MOTOR ROOM|LMR|WATER TANK)\b/.test(s)) return 10002;
+    if (/\bLOWER ROOF\b/.test(s)) return 10000;
+    if (/\bROOF\b|^RF\b|^R$/.test(s)) return 10001;
+    if (/\bATTIC\b/.test(s)) return 9999;
+  }
 
   // basements: "Basement 2", "B2", "2nd Basement"
   let m = /\bBASEMENT\s*(\d+)\b/.exec(s) || /^B\s*(\d+)\b/.exec(s) || /^(\d+)(?:ST|ND|RD|TH)\s+BASEMENT\b/.exec(s);
@@ -59,13 +70,6 @@ export function rank(raw) {
   // ground
   if (/^(GROUND|GF|G\/F|G)( (FLOOR|STOREY|LEVEL))?\b/.test(s)) return 0.9 + nudge(s.replace(/^(GROUND|GF|G\/F|G)( (FLOOR|STOREY|LEVEL))?/, ""));
 
-  // numbered: the FIRST number tied to a storey word — "2nd Storey FL4 Mezz" is 2, not 4
-  const pats = [
-    new RegExp("^" + ORD + " (?:STOREY|STORY|LEVEL|FLOOR)\\b"),
-    /^(?:STOREY|STORY|LEVEL|LVL|FLOOR|FLR)\s*(-?\d+)/,
-    /^(?:L|FL|F)\s*(-?\d+)\b/,
-    /^(-?\d+)(?=[A-Z]?\b)/,
-  ];
   for (const p of pats) {
     m = p.exec(s);
     if (m) return +m[1] + nudge(s.slice(m.index + m[0].length));
