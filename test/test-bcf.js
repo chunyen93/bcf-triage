@@ -25,13 +25,16 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 
 import { parseBcfzip, parseFiles, csvBytes, buildWorkbook, snapshotEntries, zipSnapshots,
          unzipBcf, topicDescription, summarise, sizeGuard, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES,
          COLUMNS, SHEET_COLUMNS } from "../bcf-core.js";
+import { zipSync } from "../vendor/fflate.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const models = path.join(here, "fixtures");
+const ENC = new TextEncoder();
 const STAMP = "20260825";          // the date the committed golden was generated with
 
 let failed = 0;
@@ -328,6 +331,31 @@ ok(Buffer.from(zipped[topic(1) + "_2.png"])
   }
   ok(refusedAt === MAX_TOTAL_BYTES / MAX_ENTRY_BYTES + 1,
      "the archive is refused once the summed size passes the total cap", refusedAt);
+}
+
+// ── (d2) hostile or damaged archives end in a message ─────────────────────────
+{
+  const zip = (over = {}) => zipSync({ "a/mc.json": ENC.encode('{"id":"a"}'), "a/snapshot.png": ENC.encode("png!"), ...over }, { level: 0 });
+  const why = (bytes) => { try { unzipBcf(bytes); return "read"; } catch (err) { return err.message; } };
+  const flip = (text) => { const z = zip(); z[Buffer.from(z).indexOf(text)] ^= 1; return z; };
+  ok(why(zip()) === "read", "an undamaged archive is read", why(zip()));
+  ok(why(flip('{"id"')) === "the archive entry a/mc.json is damaged", "a flipped bit in mc.json is refused by name", why(flip('{"id"')));
+  ok(why(flip("png!")) === "read", "a damaged snapshot does not cost the archive", why(flip("png!")));
+  // both directory entries point at the first, biggest body
+  const two = zip({ "a/big.png": new Uint8Array(1000) });
+  const dir = Buffer.from(two).lastIndexOf("a/snapshot.png") - 46, big = Buffer.from(two).lastIndexOf("a/big.png") - 46;
+  two.set(two.slice(big + 20, big + 28), dir + 20); two.set(two.slice(big + 42, big + 46), dir + 42);
+  ok(why(two) === "the archive's entries overlap", "entries sharing one body are refused before unpacking", why(two));
+  const t0 = performance.now();
+  topicDescription(ENC.encode("<Markup>" + "<Topic ".repeat(200000)));
+  ok(performance.now() - t0 < 500, "a markup.bcf of unclosed <Topic tags reads fast", performance.now() - t0);
+}
+
+// ── (d3) convert.js takes --date=YYYYMMDD as well as --date YYYYMMDD ─────────
+{
+  const out = path.join(tmp, "cli");
+  execFileSync(process.execPath, [path.join(here, "..", "convert.js"), fixture, out, "--date=" + STAMP]);
+  ok(fs.existsSync(path.join(out, "mc_issues_" + STAMP + ".csv")), "--date=" + STAMP + " names the files", fs.readdirSync(out).join(" "));
 }
 
 // ── (e) topics whose mc.json cannot be read ──────────────────────────────────

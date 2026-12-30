@@ -13,7 +13,8 @@ import { createRequire } from "node:module";
 import { parseBcfzip, csvBytes, buildWorkbook, snapshotEntries, zipSnapshots,
          dateStamp, summarise } from "./bcf-core.js";
 
-const args = process.argv.slice(2);
+// "--date=20260101" reads as "--date 20260101", as argparse does in the reference
+const args = process.argv.slice(2).flatMap((a) => (a.startsWith("--date=") ? ["--date", a.slice(7)] : [a]));
 const dIdx = args.indexOf("--date");
 const stamp = dIdx >= 0 ? args[dIdx + 1] : dateStamp();
 const wantSnaps = args.includes("--snapshots");

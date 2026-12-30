@@ -34,12 +34,18 @@ const OWN_ROOF = [[/\b(?:UPPER ROOF|TOP ROOF|ROOF 2|LIFT MOTOR ROOM|LMR|WATER TA
                   [/\bLOWER ROOF\W*$/, 0.75], [/\bROOF\W*$/, 0.8], [/\bATTIC\W*$/, 0.7]];
 const ownRoof = (s) => (OWN_ROOF.find(([re]) => re.test(s)) || [null, 0])[1];
 
+/** "M" for mezzanine after a storey number: "L1M", "1M", "Level B1M", "2nd Storey M"; not "L5 M&E". */
+const SHORT_MEZZ = new RegExp("^((?:(?:BASEMENT|LEVEL|LVL|STOREY|STORY|FLOOR|FLR|FL|B|L|F) ?){0,2}-?\\d+"
+  + "|" + ORD + " (?:STOREY|STORY|LEVEL|FLOOR)) ?M\\b(?! ?[&/+])");
+
 /** Storey name -> a number, higher = further up; null when the name cannot be placed. */
 export function rank(raw) {
   let s = base(raw);
   if (!s) return null;
-  for (const [w, n] of Object.entries(WORD)) s = s.replace(new RegExp("\\b" + w.toUpperCase() + "\\b"), String(n));
-  s = s.replace(/^([BL] ?\d+) ?M\b(?! ?[&\/+])/, "$1 MEZZ");       // "B1M", "L1M"; not "L5 M&E"
+  for (const [w, n] of Object.entries(WORD)) {
+    s = s.replace(new RegExp("\\b" + w.toUpperCase() + "\\b( BASEMENT\\b)?"), (all, bsmt) => (bsmt ? "BASEMENT " + n : String(n)));
+  }
+  s = s.replace(SHORT_MEZZ, "$1 MEZZ").replace(/^GF? ?M\b(?! ?[&\/+])/, "G MEZZ");
 
   // fractional nudges within one storey number: letter A/B…, mezzanine, transfer
   const nudge = (rest) => {
@@ -57,9 +63,17 @@ export function rank(raw) {
   const pats = [
     new RegExp("^" + ORD + " (?:STOREY|STORY|LEVEL|FLOOR)\\b"),
     /^(?:STOREY|STORY|LEVEL|LVL|FLOOR|FLR)\s*(-?\d+)/,
-    /^(?:L|FL|F)\s*(-?\d+)\b/,
+    /^(?:L|FL|F)\s*(-?\d+)(?=[A-H]?\b)/,
     /^(-?\d+)(?=[A-Z]?\b)/,
   ];
+
+  // basements: "Basement 2", "B2", "2nd Basement", "Level B1", "Basement Level 1", "B1A".
+  // Before the roof words: "B1 Water Tank" is on B1.
+  let m = /\bBASEMENT\s*(?:(?:LEVEL|LVL|STOREY|STORY|FLOOR)\s*)?(\d+)(?:ST|ND|RD|TH)?(?=[A-H]?\b)/.exec(s)
+    || /^(?:(?:LEVEL|LVL|STOREY|STORY|FLOOR)\s*)?B\s*(\d+)(?=[A-H]?\b)/.exec(s)
+    || /^(\d+)(?:ST|ND|RD|TH)\s+BASEMENT\b/.exec(s);
+  if (m) return -(+m[1]) + nudge(s.slice(m.index + m[0].length)) / 10;
+  if (/^BASEMENT\b/.test(s)) return -1 + nudge(s.slice(8)) / 10;
 
   // roof family on top; upper roof / LMR / tank above the roof. A storey number wins:
   // "Level 5 Roof Garden" is on 5. A bare number does not: "02 Roof" may just be a list prefix,
@@ -71,11 +85,6 @@ export function rank(raw) {
     if (/\bROOF\b|^RF\b|^R$/.test(s)) return 10001;
     if (/\bATTIC\b/.test(s)) return 9999;
   }
-
-  // basements: "Basement 2", "B2", "2nd Basement"
-  let m = /\bBASEMENT\s*(\d+)\b/.exec(s) || /^B\s*(\d+)\b/.exec(s) || /^(\d+)(?:ST|ND|RD|TH)\s+BASEMENT\b/.exec(s);
-  if (m) return -(+m[1]) + nudge(s.slice(m.index + m[0].length)) / 10;
-  if (/^BASEMENT$/.test(s)) return -1;
 
   // ground
   if (/^(GROUND|GF|G\/F|G)( (FLOOR|STOREY|LEVEL))?\b/.test(s)) return 0.9 + nudge(s.replace(/^(GROUND|GF|G\/F|G)( (FLOOR|STOREY|LEVEL))?/, ""));
@@ -121,7 +130,7 @@ export function storeyCode(name) {
   if (r === null) return "";
   if (r >= 9999) return { 9999: "AT", 10000: "LR", 10001: "RF", 10002: "UR" }[r];
   if (r < 0) return "B" + Math.ceil(-r);       // "B1 Mezzanine" is -0.95
-  if (r >= 0.9 && r < 2 && /^(GROUND|GF|G\/F|G)\b/.test(base(name))) return r >= 1.4 ? "GM" : "G";
+  if (r >= 0.9 && r < 2 && /^(GROUND|GF|G\/F|GF?M|G)\b/.test(base(name))) return r >= 1.4 ? "GM" : "G";
   return String(Math.trunc(r));
 }
 
