@@ -440,7 +440,7 @@ function detailHTML(is, rows, topics) {
   for (const r of rows) if (r.ObjectType) otc.set(r.ObjectType, (otc.get(r.ObjectType) || 0) + 1);
   const view = t.snaps.length
     ? `<div class="view" data-lb="${is.id}" data-t="${esc(t.guid)}" data-i="${k}" role="button" tabindex="0" aria-label="Enlarge snapshot ${esc(t.code)}"><img alt="" decoding="async" data-big="${esc(t.snaps[k])}">${t.snaps.length > 1
-        ? `<span class="pg">${t.snaps.map((_, j) => `<button type="button" class="fy-chip" data-pg="${j}" data-tg="${esc(t.guid)}" aria-pressed="${j === k}" aria-label="Snapshot ${j + 1} of ${t.snaps.length}">${j + 1}/${t.snaps.length}</button>`).join("")}</span>` : ""}</div>`
+        ? `<span class="pg">${t.snaps.map((_, j) => `<button type="button" class="fy-chip" data-pg="${j}" data-tg="${esc(t.guid)}" data-is="${is.id}" aria-pressed="${j === k}" aria-label="Snapshot ${j + 1} of ${t.snaps.length}">${j + 1}/${t.snaps.length}</button>`).join("")}</span>` : ""}</div>`
     : `<div class="view none">The checker sent no snapshot for <span class="fy-mono">${esc(t.code)}</span></div>`;
   const tLevel = t.storey === null ? plural(t.levels.length, "storey") : storeyName(t.storey);
   return `<div class="xbox">
@@ -662,7 +662,7 @@ function drawLb() {
   img.alt = "Snapshot " + s.t.code;
   img.src = LB.url;
   $("bt-lb-img").replaceChildren(img);
-  const n = is.rows.filter((r) => r.TopicGuid === s.t.guid).length;
+  const n = is.rows.filter((r) => r.TopicGuid === s.t.guid && matches(r, F)).length;
   const where = s.t.storey === null ? plural(s.t.levels.length, "storey") : storeyName(s.t.storey);
   $("bt-lb-t").innerHTML = `<b>${esc(s.t.code)}${s.t.snaps.length > 1 ? " · " + (s.k + 1) + "/" + s.t.snaps.length : ""}</b>${esc(entityName(is.entity))} · ${esc(where)} · ${plural(n, "element")} · <span class="fy-mono">${at + 1} of ${seq.length}</span>`;
   $("bt-lb-prev").disabled = $("bt-lb-next").disabled = seq.length < 2;

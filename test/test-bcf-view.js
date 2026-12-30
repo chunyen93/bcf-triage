@@ -161,6 +161,25 @@ ok(rank("Roof") < rank("Upper Roof") && rank("Roof") < rank("LMR"), "Roof sits b
   ok(eq(orderStoreys(["Roof", "Level 5 Roof Garden", "Level 6", "Level 4"]).order,
         ["Roof", "Level 6", "Level 5 Roof Garden", "Level 4"]) && storeyCode("Level 5 Roof Garden") === "5",
      "a numbered roof garden sits at its own storey, not with the main roof");
+  ok(eq(orderStoreys(["8th Storey", "8th Storey Attic", "8th Storey Lower Roof", "8th Storey Roof", "8th Storey LMR", "9th Storey"]).order,
+        ["9th Storey", "8th Storey LMR", "8th Storey Roof", "8th Storey Lower Roof", "8th Storey Attic", "8th Storey"])
+     && storeyCode("8th Storey Roof") === "8", "a numbered storey's own roof sits above it, in roof-family order");
+  ok(eq(orderStoreys(["1st Storey", "Podium", "8th Storey", "Mezzanine", "9th Storey Roof"]).order,
+        ["9th Storey Roof", "Podium", "Mezzanine", "8th Storey", "1st Storey"]),
+     "names it cannot place stay below a numbered roof");
+  ok(rank("FL 45.50 Roof") === 10001, "an elevation in a roof name is not a storey number", rank("FL 45.50 Roof"));
+  ok(rank("L5 M&E") === 5 && rank("L5 M/E") === 5 && rank("B1 M&E") === -1 && rank("L1M 104.50") === 1.5,
+     "M&E is not a mezzanine, an elevation is not a mezzanine number");
+  ok(eq(orderStoreys(["B1", "B1 Water Tank", "L1", "Roof", "Basement 2 Roof Slab"]).order,
+        ["Roof", "L1", "B1 Water Tank", "B1", "Basement 2 Roof Slab"]) && storeyCode("B1 Water Tank") === "B1",
+     "a basement number beats the roof words");
+  for (const [n, code, r] of [["Level B1", "B1", -1], ["Basement Level 1", "B1", -1], ["Storey B2", "B2", -2],
+    ["B1A", "B1", -0.999], ["Basement 1M", "B1", -0.95], ["Level B1M", "B1", -0.95], ["Basement Mezzanine", "B1", -0.95],
+    ["Basement Water Tank", "B1", -0.915], ["Basement 2nd Storey", "B2", -2], ["First Basement", "B1", -1], ["Second Basement", "B2", -2], ["Second Storey", "2", 2], ["GM", "GM", 1.4], ["GFM", "GM", 1.4],
+    ["1M", "1", 1.5], ["Level 1M", "1", 1.5], ["2nd Storey M", "2", 2.5], ["FL1M", "1", 1.5], ["L3B", "3", 3.02],
+    ["Level 5 M&E", "5", 5], ["G M&E", "G", 0.9]]) {
+    ok(Math.abs(rank(n) - r) < 1e-9 && storeyCode(n) === code, n + " reads " + code, rank(n) + " / " + storeyCode(n));
+  }
   ok(eq(orderStoreys(["Podium"]).order, ["Podium"]) && orderStoreys(["Podium"]).zone.Podium === "above",
      "an archive of only unknown names keeps them, above ground");
 }

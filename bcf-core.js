@@ -75,20 +75,24 @@ export async function issueKey(globalId, ruleId, msg) {
 
 /** Raw inner XML of the first <tag …>…</tag>, or null when there is no such element. */
 function innerXml(xml, tag) {
-  const open = new RegExp("<" + tag + "(\\s[^>]*)?>").exec(xml);
+  // [^<>]: with "<" allowed, a file of unclosed "<Topic " is rescanned to its end each time
+  const open = new RegExp("<" + tag + "(\\s[^<>]*)?>").exec(xml);
   if (!open) return null;
   const rest = xml.slice(open.index + open[0].length);
   const close = new RegExp("</" + tag + "\\s*>").exec(rest);
   return close ? rest.slice(0, close.index) : null;
 }
 
+// the characters XML 1.0 allows; a reference to any other stays as text
+const XML_CHAR = /^[\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]$/u;
 const ENTITIES = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" };
 /** One pass, so "&amp;lt;" ends up as "&lt;" rather than as "<". */
 function decodeEntities(s) {
   return s.replace(/&(?:#x([0-9a-fA-F]+)|#(\d+)|(lt|gt|quot|apos|amp));/g, (all, hex, dec, name) => {
     if (name) return ENTITIES[name];
     const n = hex ? parseInt(hex, 16) : Number(dec);
-    return n <= 0x10FFFF ? String.fromCodePoint(n) : all;
+    const c = n <= 0x10FFFF ? String.fromCodePoint(n) : "";
+    return XML_CHAR.test(c) ? c : all;
   });
 }
 
@@ -121,7 +125,7 @@ export function topicDescription(bytes) {
  *  a topic nobody can parse is skipped, because one bad folder must not lose the run. */
 function readMc(bytes) {
   try {
-    let d = JSON.parse(DEC.decode(bytes));
+    let d = JSON.parse(DEC.decode(bytes).replace(/^\uFEFF/, ""));     // a second byte-order mark
     if (typeof d === "string") d = JSON.parse(d);
     return d && typeof d === "object" && !Array.isArray(d) ? d : null;
   } catch {
@@ -190,8 +194,8 @@ export async function parseFiles(files) {
 
 const MB = (n) => Math.round(n / 1024 ** 2) + " MB";
 
-/** fflate unzipSync `filter`: throws before anything is inflated once one entry, or the
- *  running total, claims more than the caps above. fflate sizes each inflate buffer from
+/** fflate unzipSync `filter`: throws once one entry, or the running total, claims more than
+ *  the caps above. unzipBcf runs it over every entry before anything is inflated. fflate sizes each inflate buffer from
  *  originalSize and never grows it, so the declared size is what gets allocated; `size`
  *  is counted too, because stored entries are copied by their compressed size. */
 export function sizeGuard() {
@@ -211,10 +215,59 @@ export function sizeGuard() {
   };
 }
 
-/** Unzip a .bcfzip into {entry name: bytes}, within the size caps. */
-export function unzipBcf(bytes) {
-  return unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes),
-                   { filter: sizeGuard() });
+const CRC = new Uint32Array(256).map((_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
+  return n;
+});
+function crc32(bytes) {
+  let c = ~0;
+  for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+  return ~c >>> 0;
+}
+
+/** The CRC-32 of every entry, in directory order: fflate reads the directory but neither
+ *  checks nor hands out the CRC. Finds the directory the way unzipSync does. */
+function directoryCrcs(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  while (v.getUint32(end, true) !== 0x06054b50) end -= 1;
+  let at = v.getUint32(end + 16, true);
+  if (end >= 20 && v.getUint32(end - 20, true) === 0x07064b50) {       // ZIP64
+    const z = Number(v.getBigUint64(end - 12, true));
+    if (v.getUint32(z, true) === 0x06064b50) at = Number(v.getBigUint64(z + 48, true));
+  }
+  const out = [];
+  while (at + 46 <= bytes.length && v.getUint32(at, true) === 0x02014b50) {
+    out.push(v.getUint32(at + 16, true));
+    at += 46 + v.getUint16(at + 28, true) + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+  }
+  return out;
+}
+
+/** Unzip a .bcfzip into {entry name: bytes}, within the size caps. The files the rows come
+ *  from must match their CRC, so damage ends in a message and never in a missing or altered
+ *  row; a damaged snapshot costs only that picture. */
+export function unzipBcf(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const guard = sizeGuard(), names = [];
+  let packed = 0;
+  unzipSync(bytes, { filter: (entry) => {          // sizes only: nothing is inflated here
+    guard(entry);
+    packed += entry.size;
+    if (packed > bytes.length) throw new Error("the archive's entries overlap");
+    names.push(entry.name);
+    return false;
+  } });
+  const crcs = directoryCrcs(bytes);
+  if (crcs.length !== names.length) throw new Error("the archive's file list is damaged");
+  const files = unzipSync(bytes);
+  // a Map, so for a name listed twice the last entry counts, as it does in files
+  for (const [name, crc] of new Map(names.map((n, i) => [n, crcs[i]]))) {
+    if (/(mc\.json|markup\.bcf)$/.test(name) && crc32(files[name]) !== crc) {
+      throw new Error("the archive entry " + name + " is damaged");
+    }
+  }
+  return files;
 }
 
 /** The whole read: archive bytes in, rows plus the raw entries out. */

@@ -171,9 +171,6 @@ def write_xlsx(rows, path):
         for r in sorted((r for r in rows if r["IfcEntity"] == ent),
                         key=lambda r: (r["Level"], r["Name"], r["RuleId"])):
             ws.append([r[c] for c in sheet_cols])
-            for cell in ws[ws.max_row]:
-                if cell.data_type == "f":       # archive text starting "=" is never a formula
-                    cell.data_type = "s"
 
     # --- formatting: bold header row, freeze pane, sane widths ---
     widths = {"IssueKey": 12, "GlobalId": 24, "RuleId": 10, "Agency": 9,
@@ -188,6 +185,10 @@ def write_xlsx(rows, path):
         ws.freeze_panes = "A%d" % (hdr + 1)
         for i, cell in enumerate(ws[hdr], 1):
             ws.column_dimensions[get_column_letter(i)].width = widths.get(cell.value, 14)
+        for cells in ws.iter_rows():            # archive text starting "=" is never a formula
+            for cell in cells:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
     wb.save(path)
 
 
