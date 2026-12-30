@@ -28,19 +28,27 @@ const WORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, sev
 const base = (raw) => String(raw || "").trim().split("_")[0].trim().toUpperCase()
   .replace(/\s+/g, " ");
 
+/** A numbered storey's own roof ("8th Storey Roof"): the top of that storey, in roof-family
+ *  order. Only when the name ends there: "Level 5 Roof Garden" is a place on 5. Else 0. */
+const OWN_ROOF = [[/\b(?:UPPER ROOF|TOP ROOF|ROOF 2|LIFT MOTOR ROOM|LMR|WATER TANK)\W*$/, 0.85],
+                  [/\bLOWER ROOF\W*$/, 0.75], [/\bROOF\W*$/, 0.8], [/\bATTIC\W*$/, 0.7]];
+const ownRoof = (s) => (OWN_ROOF.find(([re]) => re.test(s)) || [null, 0])[1];
+
 /** Storey name -> a number, higher = further up; null when the name cannot be placed. */
 export function rank(raw) {
   let s = base(raw);
   if (!s) return null;
   for (const [w, n] of Object.entries(WORD)) s = s.replace(new RegExp("\\b" + w.toUpperCase() + "\\b"), String(n));
-  s = s.replace(/^([BL] ?\d+) ?M\b/, "$1 MEZZ");       // "B1M", "L1M"
+  s = s.replace(/^([BL] ?\d+) ?M\b(?! ?[&\/+])/, "$1 MEZZ");       // "B1M", "L1M"; not "L5 M&E"
 
   // fractional nudges within one storey number: letter A/B…, mezzanine, transfer
   const nudge = (rest) => {
     let f = 0;
     const letter = /^\s*(?:\d+)?([A-H])\b/.exec(rest);       // "3rd Storey A", "Storey 3A"
     if (letter) f += (letter[1].charCodeAt(0) - 64) * 0.01;
-    if (/\bMEZZ(?:ANINE)?\b|\bMEZ\b/.test(rest)) f += 0.5 + (+(/\bMEZZ(?:ANINE)?\s+(\d+)/.exec(rest) || [0, 0])[1]) * 0.01;
+    if (ownRoof(rest)) return f + ownRoof(rest);
+    // a mezzanine number, not an elevation: "L1 Mezz 2", never "L1 Mezz 104.50"
+    if (/\bMEZZ(?:ANINE)?\b|\bMEZ\b/.test(rest)) f += 0.5 + (+(/\bMEZZ(?:ANINE)?\s+(\d{1,2})(?![\d.])/.exec(rest) || [0, 0])[1]) * 0.01;
     if (/\bTRANSFER\b/.test(rest)) f += 0.4;
     return f;
   };
@@ -54,8 +62,10 @@ export function rank(raw) {
   ];
 
   // roof family on top; upper roof / LMR / tank above the roof. A storey number wins:
-  // "Level 5 Roof Garden" is on 5. A bare number does not: "02 Roof" may just be a list prefix.
-  if (!pats.slice(0, 3).some((p) => p.test(s))) {
+  // "Level 5 Roof Garden" is on 5. A bare number does not: "02 Roof" may just be a list prefix,
+  // and the number in "FL 45.50 Roof" is an elevation.
+  const whole = s.replace(/-?\d+\.\d+/g, "");
+  if (!pats.slice(0, 3).some((p) => p.test(whole))) {
     if (/\b(UPPER ROOF|TOP ROOF|ROOF 2|LIFT MOTOR ROOM|LMR|WATER TANK)\b/.test(s)) return 10002;
     if (/\bLOWER ROOF\b/.test(s)) return 10000;
     if (/\bROOF\b|^RF\b|^R$/.test(s)) return 10001;
@@ -93,9 +103,9 @@ export function orderStoreys(names) {
     const r = rank(n);
     (r === null ? unplaced : placed).push({ n, r, i });
   });
-  const top = placed.filter((p) => p.r < 9999).reduce((a, p) => Math.max(a, p.r), 0);
+  const top = placed.filter((p) => p.r < 9999 && !ownRoof(base(p.n))).reduce((a, p) => Math.max(a, p.r), 0);
   // top-to-bottom reads first-seen: the first unplaced name gets the highest rank
-  unplaced.forEach((u, k) => { u.r = Math.floor(top) + 1 + (unplaced.length - 1 - k) * 0.001; });
+  unplaced.forEach((u, k) => { u.r = top + (unplaced.length - k) * 1e-6; });
   const all = [...placed, ...unplaced].sort((a, b) => b.r - a.r || a.i - b.i);
   const zone = {};
   for (const x of all) zone[x.n] = x.r < 0 ? "below" : "above";

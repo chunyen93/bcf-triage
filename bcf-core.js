@@ -82,13 +82,16 @@ function innerXml(xml, tag) {
   return close ? rest.slice(0, close.index) : null;
 }
 
+// the characters XML 1.0 allows; a reference to any other stays as text
+const XML_CHAR = /^[\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]$/u;
 const ENTITIES = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" };
 /** One pass, so "&amp;lt;" ends up as "&lt;" rather than as "<". */
 function decodeEntities(s) {
   return s.replace(/&(?:#x([0-9a-fA-F]+)|#(\d+)|(lt|gt|quot|apos|amp));/g, (all, hex, dec, name) => {
     if (name) return ENTITIES[name];
     const n = hex ? parseInt(hex, 16) : Number(dec);
-    return n <= 0x10FFFF ? String.fromCodePoint(n) : all;
+    const c = n <= 0x10FFFF ? String.fromCodePoint(n) : "";
+    return XML_CHAR.test(c) ? c : all;
   });
 }
 
@@ -121,7 +124,7 @@ export function topicDescription(bytes) {
  *  a topic nobody can parse is skipped, because one bad folder must not lose the run. */
 function readMc(bytes) {
   try {
-    let d = JSON.parse(DEC.decode(bytes));
+    let d = JSON.parse(DEC.decode(bytes).replace(/^\uFEFF/, ""));     // a second byte-order mark
     if (typeof d === "string") d = JSON.parse(d);
     return d && typeof d === "object" && !Array.isArray(d) ? d : null;
   } catch {

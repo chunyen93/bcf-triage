@@ -26,7 +26,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
-import { parseBcfzip, csvBytes, buildWorkbook, snapshotEntries, zipSnapshots,
+import { parseBcfzip, parseFiles, csvBytes, buildWorkbook, snapshotEntries, zipSnapshots,
          unzipBcf, topicDescription, summarise, sizeGuard, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES,
          COLUMNS, SHEET_COLUMNS } from "../bcf-core.js";
 
@@ -85,6 +85,18 @@ ok(csvText.includes(",'-Basic Wall:RC 100mm,-1,-0.5,"),
   const xml = "<Markup><Topic><Description>5m&#178; &#x2265; 3\r\n&amp;lt;</Description></Topic></Markup>";
   const got = topicDescription(new TextEncoder().encode(xml));
   ok(got === "5m² ≥ 3\n&lt;", "a Description's numeric references and CRLF are decoded", JSON.stringify(got));
+}
+// references XML forbids stay as text: U+FFFF makes the workbook unreadable
+{
+  const xml = "<Markup><Topic><Description>a&#xFFFF;b&#xFFFE;c&#0;d&#xD800;e&#x1F600;</Description></Topic></Markup>";
+  const got = topicDescription(new TextEncoder().encode(xml));
+  ok(got === "a&#xFFFF;b&#xFFFE;c&#0;d&#xD800;e\u{1F600}", "illegal character references are not decoded", JSON.stringify(got));
+}
+// two byte-order marks on mc.json: the topic is read, not silently skipped
+{
+  const mc = JSON.stringify({ id: "t", sequenceCode: "QC1-1", elements: [{ globalId: "G" }] });
+  const got = await parseFiles({ "t/mc.json": new TextEncoder().encode("\uFEFF\uFEFF" + mc) });
+  ok(got.length === 1, "an mc.json with two byte-order marks is read", got.length);
 }
 // a broken ZIP64 archive (size fields 0xFFFFFFFF, no ZIP64 record): fflate 0.8.2 never returned
 {
